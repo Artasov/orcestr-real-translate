@@ -96,10 +96,13 @@ function profileLabel(profile: OrcestrUser, fallback: string): string {
 
 function legalDocumentHref(document: {
   documentSlug: string;
+  version: string;
+  contentHash: string;
   language: "en" | "ru";
 }): string {
   const localePrefix = document.language === "ru" ? "/ru" : "";
-  return `https://orcestr.com${localePrefix}/legal/${document.documentSlug}`;
+  const query = new URLSearchParams({version: document.version, content_hash: document.contentHash});
+  return `https://orcestr.com${localePrefix}/legal/${document.documentSlug}?${query}`;
 }
 
 export function App() {
@@ -267,17 +270,19 @@ export function App() {
     return {
       enabled: true,
       selectAllOnFirstDocumentCheck: true,
-      storage: { key: "orcestr-real-translate:auth-legal-consent" },
       documents: legalDocuments.data.map((document) => ({
         id: document.documentSlug,
         title: document.title,
         version: document.version,
+        language: document.language,
+        contentHash: document.contentHash,
         href: legalDocumentHref(document),
         required: document.requiredForRegistration,
         acceptance: {
           document_slug: document.documentSlug,
           version: document.version,
           language: document.language,
+          content_hash: document.contentHash,
         },
       })),
     };

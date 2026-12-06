@@ -33,6 +33,7 @@ export interface NativeLegalDocument {
   title: string;
   version: string;
   language: "en" | "ru";
+  contentHash: string;
   requiredForRegistration: boolean;
 }
 
@@ -49,6 +50,7 @@ type LegalAcceptance = {
   documentSlug: string;
   version: string;
   language: "en" | "ru";
+  contentHash: string;
 };
 
 const routes: AuthClientRoutes = {
@@ -183,10 +185,18 @@ export function isAllowedLegalDocumentUrl(value: string): boolean {
       url.port ||
       url.username ||
       url.password ||
-      url.search ||
       url.hash
     ) {
       return false;
+    }
+    if (url.search) {
+      const keys = Array.from(url.searchParams.keys()).sort();
+      const version = url.searchParams.get("version");
+      const digest = url.searchParams.get("content_hash");
+      if (keys.join(",") !== "content_hash,version" || !version?.trim() ||
+          version.length > 64 || !digest || !/^[a-f0-9]{64}$/u.test(digest)) {
+        return false;
+      }
     }
     const parts = url.pathname.split("/").filter(Boolean);
     const slug =
@@ -366,23 +376,26 @@ function legalAcceptances(
     }
     const acceptance = item as Record<string, unknown>;
     const keys = Object.keys(acceptance).sort();
-    if (keys.join(",") !== "document_slug,language,version") {
+    if (keys.join(",") !== "content_hash,document_slug,language,version") {
       throw invalidLegalPayload();
     }
     const documentSlug = acceptance.document_slug;
     const version = acceptance.version;
     const language = acceptance.language;
+    const contentHash = acceptance.content_hash;
     if (
       typeof documentSlug !== "string" ||
       !/^[a-z0-9-]{1,128}$/u.test(documentSlug) ||
       typeof version !== "string" ||
       !version.trim() ||
       version.length > 64 ||
-      (language !== "en" && language !== "ru")
+      (language !== "en" && language !== "ru") ||
+      typeof contentHash !== "string" ||
+      !/^[a-f0-9]{64}$/u.test(contentHash)
     ) {
       throw invalidLegalPayload();
     }
-    return { documentSlug, version, language };
+    return { documentSlug, version, language, contentHash };
   });
 }
 

@@ -78,6 +78,7 @@ struct LegalAcceptance {
     document_slug: String,
     version: String,
     language: String,
+    content_hash: String,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -104,6 +105,7 @@ pub struct LegalDocument {
     title: String,
     version: String,
     language: String,
+    content_hash: String,
     required_for_registration: bool,
 }
 
@@ -302,6 +304,7 @@ impl AuthManager {
             "password": request.password,
             "accepted_legal_documents": request.accepted_legal_documents.into_iter().map(|item| json!({
                 "document_slug": item.document_slug,
+                "content_hash": item.content_hash,
                 "version": item.version,
                 "language": item.language,
             })).collect::<Vec<_>>(),
@@ -1005,6 +1008,7 @@ struct LegalDocumentResponse {
     title: String,
     version: String,
     language: String,
+    content_hash: String,
     required_for_registration: bool,
 }
 
@@ -1016,6 +1020,7 @@ impl LegalDocumentResponse {
             || self.version.trim().is_empty()
             || self.version.len() > 64
             || !matches!(self.language.as_str(), "en" | "ru")
+            || !valid_content_hash(&self.content_hash)
         {
             return Err(ApiError::invalid_response());
         }
@@ -1024,6 +1029,7 @@ impl LegalDocumentResponse {
             title: self.title,
             version: self.version,
             language: self.language,
+            content_hash: self.content_hash,
             required_for_registration: self.required_for_registration,
         })
     }
@@ -1347,11 +1353,19 @@ fn validate_login(request: &LoginRequest) -> Result<(), ApiError> {
                 || document.version.trim().is_empty()
                 || document.version.len() > 64
                 || !matches!(document.language.as_str(), "en" | "ru")
+                || !valid_content_hash(&document.content_hash)
         })
     {
         return Err(ApiError::command("Legal consent payload is invalid."));
     }
     Ok(())
+}
+
+fn valid_content_hash(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
 fn validate_email(email: &str) -> Result<(), ApiError> {
@@ -1394,10 +1408,25 @@ fn validate_legal_document_url(value: &str) -> Result<Url, ApiError> {
         || url.port().is_some()
         || !url.username().is_empty()
         || url.password().is_some()
-        || url.query().is_some()
         || url.fragment().is_some()
     {
         return Err(ApiError::command("Legal document URL is not allowed."));
+    }
+    if url.query().is_some() {
+        let mut version = None;
+        let mut digest = None;
+        for (key, value) in url.query_pairs() {
+            match key.as_ref() {
+                "version" if version.is_none() => version = Some(value),
+                "content_hash" if digest.is_none() => digest = Some(value),
+                _ => return Err(ApiError::command("Legal document URL is not allowed.")),
+            }
+        }
+        if !version.is_some_and(|value| !value.trim().is_empty() && value.len() <= 64)
+            || !digest.is_some_and(|value| valid_content_hash(&value))
+        {
+            return Err(ApiError::command("Legal document URL is not allowed."));
+        }
     }
     let segments = url
         .path_segments()
@@ -1899,6 +1928,7 @@ mod tests {
             password: "password".to_string(),
             accepted_legal_documents: vec![LegalAcceptance {
                 document_slug: "privacy-policy".to_string(),
+                content_hash: "a".repeat(64),
                 version: "1.0".to_string(),
                 language: "en".to_string(),
             }],

@@ -98,14 +98,7 @@ release boundary прочитайте [SECURITY.ru.md](./SECURITY.ru.md).
 
 ## Локальная разработка
 
-Репозиторий авторизации должен лежать рядом: приложение сначала собирает его локальные packages,
-а затем устанавливает desktop workspace.
-
-```text
-dev/
-├── orcestr-auth/
-└── orcestr-real-translate/
-```
+Команда `npm run deps:install` устанавливает опубликованные зависимости. Для проверки изменений из соседнего репозитория `orcestr-auth` используйте `npm run auth:local`.
 
 ```powershell
 npm run deps:install
@@ -153,7 +146,7 @@ npm run release:major
 
 Артефакты и подписи Tauri updater публикуются в неизменяемые versioned S3 prefixes. Канал
 `latest.json` обновляется только после проверки всех платформенных артефактов. Release CI фиксирует
-точную ревизию Orcestr Auth и требует, чтобы tagged commit входил в `origin/main`, до открытия
+Orcestr Auth из npm по lock-файлу и требует, чтобы tagged commit входил в `origin/main`, до открытия
 доступа к signing- и storage-secrets.
 Платформенные jobs загружают файлы напрямую в S3: GitHub Actions artifacts и assets внутри GitHub
 Release не используются. В GitHub Release публикуются только ссылки на скачивание из S3.

@@ -538,7 +538,7 @@ test("immutable object verification requires matching SHA-256 metadata and size"
   );
 });
 
-test("release workflow gates secrets and pins the auth SDK to a repository SHA", async () => {
+test("release workflow gates secrets and installs public Auth packages from the lockfile", async () => {
   const workflow = await readFile(
     join(projectRoot, ".github", "workflows", "ci-release.yml"),
     "utf8",
@@ -549,22 +549,24 @@ test("release workflow gates secrets and pins the auth SDK to a repository SHA",
     "utf8",
   );
 
-  assert.match(workflow, /AUTH_SDK_SHA: [0-9a-f]{40}/);
   assert.match(workflow, /^on:\r?\n\s+push:\r?\n\s+tags: \["v\*"\]/m);
   assert.doesNotMatch(workflow, /^\s+pull_request:/m);
   assert.doesNotMatch(workflow, /^\s+branches:/m);
   assert.doesNotMatch(workflow, /^\s+workflow_dispatch:/m);
   assert.doesNotMatch(workflow, /vars\.AUTH_(?:CORE|SDK)_SHA/);
-  assert.match(
-    workflow,
-    /ref: \$\{\{ needs\.dependency-preflight\.outputs\.auth-sdk-sha \}\}/,
-  );
+  const lock = JSON.parse(await readFile(join(projectRoot, "package-lock.json"), "utf8"));
+  for (const name of ["auth-core", "auth-react", "auth-forms"]) {
+    const entry = lock.packages[`node_modules/@orcestr/${name}`];
+    assert.match(entry.version, /^1\./);
+    assert.match(entry.resolved, /^https:\/\/registry\.npmjs\.org\//);
+    assert.match(entry.integrity, /^sha512-/);
+  }
   assert.doesNotMatch(workflow, /auth-core-v\d/);
   assert.match(workflow, /fetch-depth: 0/);
   assert.match(workflow, /verify-release-provenance\.mjs/);
   assert.match(
     workflow,
-    /needs: \[dependency-preflight, quality, native-check, release-preflight\]/,
+    /needs: \[quality, native-check, release-preflight\]/,
   );
   assert.match(workflow, /upload-immutable-directory\.mjs/);
   assert.match(immutableUploader, /"--if-none-match"/);

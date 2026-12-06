@@ -32,6 +32,7 @@ describe("typed native authentication transport", () => {
         accepted_legal_documents: [
           {
             document_slug: "privacy-policy",
+            content_hash: "a".repeat(64),
             version: "1.2",
             language: "en",
           },
@@ -46,6 +47,7 @@ describe("typed native authentication transport", () => {
         acceptedLegalDocuments: [
           {
             documentSlug: "privacy-policy",
+            contentHash: "a".repeat(64),
             version: "1.2",
             language: "en",
           },
@@ -180,6 +182,7 @@ describe("legal-document browser allowlist", () => {
   it.each([
     "https://orcestr.com/legal/privacy-policy",
     "https://orcestr.com/ru/legal/user-agreement",
+    `https://orcestr.com/ru/legal/user-agreement?version=1.2&content_hash=${"b".repeat(64)}`,
   ])("allows %s", (value) => {
     expect(isAllowedLegalDocumentUrl(value)).toBe(true);
   });
