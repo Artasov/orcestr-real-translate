@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "auth:local": "node scripts/local-dependencies.mjs --auth-only",
-    "deps:install": "node scripts/local-dependencies.mjs",
+    "deps:install": "npm ci",
     "dev": "tauri dev",
     "build": "tauri build",
     "tauri": "tauri",
@@ -31,11 +31,11 @@
     "check": "npm run version:check && npm run typecheck && npm test && npm run test:tooling && npm run test:rust"
   },
   "dependencies": {
-    "@orcestr/auth-core": "file:../orcestr-auth/frontend/packages/core",
-    "@orcestr/auth-forms": "file:../orcestr-auth/frontend/packages/forms",
-    "@orcestr/auth-react": "file:../orcestr-auth/frontend/packages/react",
+    "@orcestr/auth-core": "1.0.0",
+    "@orcestr/auth-forms": "1.0.0",
+    "@orcestr/auth-react": "1.0.0",
     "@orcestr/core": "0.1.0",
-    "@orcestr/ui": "0.7.5",
+    "@orcestr/ui": "1.0.0",
     "@tanstack/react-query": "5.99.2",
     "@tauri-apps/api": "2.11.1",
     "react": "19.2.8",

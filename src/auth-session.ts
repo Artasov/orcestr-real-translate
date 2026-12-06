@@ -1,8 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { AUTH_USER_QUERY_KEY as CURRENT_USER_QUERY_KEY } from "@orcestr/auth-react";
 import type { AuthSnapshot, OrcestrUser } from "./auth";
 
-export const CURRENT_USER_QUERY_KEY = ["orcestr-auth", "current-user"] as const;
+export { CURRENT_USER_QUERY_KEY };
 
 /**
  * Mirrors terminal native auth state into the shared auth query without

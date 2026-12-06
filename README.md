@@ -99,14 +99,7 @@ credential, audio-routing, updater or release boundary.
 
 ## Local development
 
-The authentication repository must be a sibling because the app builds its local packages before
-installing the desktop workspace:
-
-```text
-dev/
-├── orcestr-auth/
-└── orcestr-real-translate/
-```
+Install the published dependencies with `npm run deps:install`. Use `npm run auth:local` to test changes from a sibling `orcestr-auth` checkout.
 
 ```powershell
 npm run deps:install
@@ -155,7 +148,7 @@ Release artifacts and Tauri updater signatures are published to immutable versio
 The mutable `latest.json` channel is promoted only after every platform artifact has been verified.
 Platform jobs upload directly to S3; GitHub Actions artifacts and GitHub Release assets are not used.
 The GitHub Release contains S3 download links only.
-Release CI pins the exact Orcestr Auth revision and requires the tagged commit to be contained in
+Release CI installs Orcestr Auth from the npm lockfile and requires the tagged commit to be contained in
 `origin/main` before signing or storage credentials are exposed.
 
 Configure these **Repository variables** before pushing the first release tag:

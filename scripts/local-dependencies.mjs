@@ -6,7 +6,6 @@ import { spawnSync } from "node:child_process";
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(scriptDirectory, "..");
 const authFrontend = resolve(appRoot, "..", "orcestr-auth", "frontend");
-const authOnly = process.argv.includes("--auth-only");
 const npmCli = process.env.npm_execpath;
 
 if (!existsSync(join(authFrontend, "package-lock.json"))) {
@@ -45,6 +44,7 @@ run(
   authFrontend,
 );
 
-if (!authOnly) {
-  run(["ci"], appRoot);
-}
+run([
+  "install", "--no-save", "--package-lock=false", "--install-links",
+  ...["core", "react", "forms"].map((name) => join(authFrontend, "packages", name)),
+], appRoot);
